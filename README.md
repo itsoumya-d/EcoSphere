@@ -179,6 +179,57 @@ lib/
 
 ---
 
+## 📍 Location Telemetry & Geofence Engine
+
+EcoSphere includes a lightweight, self-contained telemetry and geofencing engine designed for high-frequency location streams, transit classification, and boundary monitoring.
+
+### Capabilities
+- **Geodesic Haversine Computation**: Spherical great-circle distance calculation without third-party GIS runtimes.
+- **Geofence Zone Ingestion**: Configurable circular boundaries with boundary enter/exit event evaluation.
+- **Transit Classification**: Real-time velocity thresholds and average speed telemetry aggregation.
+- **Telemetry Stream Validation**: Enforces valid WGS-84 coordinate bounds and chronological ordering.
+
+### Usage Example
+```dart
+import 'package:ecosphare/core/services/location_telemetry_service.dart';
+
+final service = LocationTelemetryService();
+final zone = GeofenceZone(
+  id: 'hub_1',
+  name: 'Central Eco Station',
+  centerLatitude: 43.6532,
+  centerLongitude: -79.3832,
+  radiusMeters: 500.0,
+);
+
+final points = [
+  TelemetryPoint(
+    latitude: 43.6650,
+    longitude: -79.3832,
+    speedMps: 5.2,
+    timestamp: 1700000000000,
+    batteryPercent: 95,
+  ),
+  TelemetryPoint(
+    latitude: 43.6535,
+    longitude: -79.3832,
+    speedMps: 1.2,
+    timestamp: 1700000060000,
+    batteryPercent: 94,
+  ),
+];
+
+final report = service.evaluateStream(points, [zone]);
+print('Total distance: ${report.totalDistanceMeters}m');
+print('Events triggered: ${report.events.length}');
+```
+
+### Operational Boundaries
+- Assumes spherical Earth model (WGS-84 radius 6,371 km). Ellipsoidal flattening (WGS-84 ellipsoid) is omitted for sub-millisecond evaluation speed.
+- Polygon geofences are not yet supported; boundaries are currently modeled as circular radius buffers.
+
+---
+
 ## 🔒 Security & Privacy
 
 - ✅ **Secure Authentication** - Firebase Auth with multiple providers
