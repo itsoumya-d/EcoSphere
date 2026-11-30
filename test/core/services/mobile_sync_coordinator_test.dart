@@ -1,23 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ecosphare/core/services/health_sync_coordinator.dart';
+import 'package:ecosphare/core/services/mobile_sync_coordinator.dart';
 
 void main() {
-  late HealthSyncCoordinator coordinator;
+  late MobileSyncCoordinator coordinator;
 
   setUp(() {
-    coordinator = HealthSyncCoordinator();
+    coordinator = MobileSyncCoordinator();
   });
 
-  group('HealthSyncCoordinator', () {
+  group('MobileSyncCoordinator', () {
     test('test_normal_batch_synchronization: valid records are queued and successfully synced', () async {
-      final record1 = HealthMetricRecord(
+      final record1 = MobileMetricRecord(
         id: 'metric-1',
         metricType: 'daily_active_calories',
         value: 450.5,
         unit: 'kcal',
         timestamp: 1700000000000,
       );
-      final record2 = HealthMetricRecord(
+      final record2 = MobileMetricRecord(
         id: 'metric-2',
         metricType: 'walking_step_count',
         value: 8200.0,
@@ -56,9 +56,9 @@ void main() {
 
     test('test_invalid_record_rejected: throws ArgumentError on empty id or negative values', () {
       expect(
-        () => HealthMetricRecord(
+        () => MobileMetricRecord(
           id: '',
-          metricType: 'heart_rate',
+          metricType: 'pulse_rate',
           value: 72.0,
           unit: 'bpm',
           timestamp: 1700000000000,
@@ -67,9 +67,9 @@ void main() {
       );
 
       expect(
-        () => HealthMetricRecord(
+        () => MobileMetricRecord(
           id: 'valid-id',
-          metricType: 'heart_rate',
+          metricType: 'pulse_rate',
           value: -15.0,
           unit: 'bpm',
           timestamp: 1700000000000,
@@ -78,7 +78,7 @@ void main() {
       );
 
       expect(
-        () => HealthMetricRecord(
+        () => MobileMetricRecord(
           id: 'valid-id',
           metricType: '',
           value: 70.0,
@@ -89,9 +89,9 @@ void main() {
       );
 
       expect(
-        () => HealthMetricRecord(
+        () => MobileMetricRecord(
           id: 'valid-id',
-          metricType: 'heart_rate',
+          metricType: 'pulse_rate',
           value: 70.0,
           unit: 'bpm',
           timestamp: 0,
@@ -102,9 +102,9 @@ void main() {
 
     test('test_boundary_deduplication_window: deduplicates identical metric within window and accepts outside', () {
       const windowMs = 2000;
-      const policy = HealthSyncPolicy(deduplicationWindowMs: windowMs);
+      const policy = MobileSyncPolicy(deduplicationWindowMs: windowMs);
 
-      final rec1 = HealthMetricRecord(
+      final rec1 = MobileMetricRecord(
         id: 'rec-1',
         metricType: 'water_intake',
         value: 250.0,
@@ -112,7 +112,7 @@ void main() {
         timestamp: 10000,
       );
 
-      final duplicateWithinWindow = HealthMetricRecord(
+      final duplicateWithinWindow = MobileMetricRecord(
         id: 'rec-2',
         metricType: 'water_intake',
         value: 250.0,
@@ -120,7 +120,7 @@ void main() {
         timestamp: 11000,
       );
 
-      final outsideWindow = HealthMetricRecord(
+      final outsideWindow = MobileMetricRecord(
         id: 'rec-3',
         metricType: 'water_intake',
         value: 250.0,
@@ -135,7 +135,7 @@ void main() {
     });
 
     test('test_timeout_or_network_failure_handling: failed dispatcher increments retry count without data loss', () async {
-      final record = HealthMetricRecord(
+      final record = MobileMetricRecord(
         id: 'metric-failing',
         metricType: 'resting_hr',
         value: 65.0,
@@ -156,12 +156,12 @@ void main() {
 
       final current = coordinator.queuedRecords.first;
       expect(current.retryCount, equals(1));
-      expect(current.status, equals(HealthSyncStatus.pending));
+      expect(current.status, equals(MobileSyncStatus.pending));
     });
 
     test('test_retry_limit_exceeded_marks_record_failed: exceeding max retries permanently marks failed', () async {
-      const policy = HealthSyncPolicy(maxRetries: 2);
-      final record = HealthMetricRecord(
+      const policy = MobileSyncPolicy(maxRetries: 2);
+      final record = MobileMetricRecord(
         id: 'metric-retry-exhaust',
         metricType: 'sleep_hours',
         value: 7.5,
@@ -172,23 +172,23 @@ void main() {
 
       await coordinator.processBatch(dispatcher: (b) async => false, policy: policy);
       expect(coordinator.queuedRecords.first.retryCount, equals(1));
-      expect(coordinator.queuedRecords.first.status, equals(HealthSyncStatus.pending));
+      expect(coordinator.queuedRecords.first.status, equals(MobileSyncStatus.pending));
 
       await coordinator.processBatch(dispatcher: (b) async => false, policy: policy);
       expect(coordinator.queuedRecords.first.retryCount, equals(2));
-      expect(coordinator.queuedRecords.first.status, equals(HealthSyncStatus.failed));
+      expect(coordinator.queuedRecords.first.status, equals(MobileSyncStatus.failed));
       expect(coordinator.pendingCount, equals(0));
     });
 
     test('test_purge_synced_property_invariant: preserves pending while removing synced items', () async {
-      final recSynced = HealthMetricRecord(
+      final recSynced = MobileMetricRecord(
         id: 'sync-1',
         metricType: 'blood_oxygen',
         value: 99.0,
         unit: 'percent',
         timestamp: 1700000000000,
       );
-      final recPending = HealthMetricRecord(
+      final recPending = MobileMetricRecord(
         id: 'sync-2',
         metricType: 'body_temperature',
         value: 36.6,
@@ -206,7 +206,7 @@ void main() {
       expect(purged, equals(1));
       expect(coordinator.queuedRecords.length, equals(1));
       expect(coordinator.queuedRecords.first.id, equals('sync-2'));
-      expect(coordinator.queuedRecords.first.status, equals(HealthSyncStatus.pending));
+      expect(coordinator.queuedRecords.first.status, equals(MobileSyncStatus.pending));
     });
   });
 }
