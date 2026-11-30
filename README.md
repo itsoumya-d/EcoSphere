@@ -367,9 +367,9 @@ This project is licensed under the MIT License - see LICENSE file for details.
 
 ---
 
-## Health & Wellness Clean Sync Coordinator
+## Mobile Clean Sync Coordinator
 
-`HealthSyncCoordinator` (`lib/core/services/health_sync_coordinator.dart`) provides clean architecture batch synchronization for mobile health, wellness, and environmental impact telemetry with offline tolerance and retry management.
+`MobileSyncCoordinator` (`lib/core/services/mobile_sync_coordinator.dart`) provides clean architecture batch synchronization for mobile telemetry, wellness, and environmental impact data with offline tolerance and retry management.
 
 ### Features
 - **Deterministic Record Validation**: Enforces non-empty identifiers, positive values, non-negative retry counters, and positive unix timestamps.
@@ -380,13 +380,13 @@ This project is licensed under the MIT License - see LICENSE file for details.
 ### Runnable Example
 
 ```dart
-import 'package:ecosphare/core/services/health_sync_coordinator.dart';
+import 'package:ecosphare/core/services/mobile_sync_coordinator.dart';
 
 void main() async {
-  final coordinator = HealthSyncCoordinator();
+  final coordinator = MobileSyncCoordinator();
 
-  // 1. Enqueue health metrics
-  coordinator.enqueueRecord(HealthMetricRecord(
+  // 1. Enqueue activity metrics
+  coordinator.enqueueRecord(MobileMetricRecord(
     id: 'step-metric-101',
     metricType: 'walking_steps',
     value: 5400.0,
@@ -399,7 +399,7 @@ void main() async {
     dispatcher: (batch) async {
       return true;
     },
-    policy: const HealthSyncPolicy(maxBatchSize: 25, maxRetries: 3),
+    policy: const MobileSyncPolicy(maxBatchSize: 25, maxRetries: 3),
   );
 
   print('Synced ${result.syncedCount} of ${result.totalCount} metrics.');
