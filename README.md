@@ -413,6 +413,53 @@ void main() async {
 
 ---
 
+## 🌐 Resilient REST API Client Coordinator
+
+### Overview
+`RestApiClientCoordinator` provides hardened REST API data flow management for mobile clients, encapsulating:
+- **Bearer Token Lifecycle**: Dynamic authentication header injection and token invalidation mapping.
+- **In-flight Deduplication**: Coalesces concurrent identical idempotent requests onto a single HTTP transport future.
+- **Exponential Backoff Retries**: Transparent retry mechanisms for transient HTTP 429 rate limits, HTTP 5xx server faults, and connection timeouts.
+- **Typed Error Hierarchy**: Maps network boundaries into distinct domain exceptions (`UnauthorizedException`, `RateLimitExceededException`, `ServerFailureException`, `NetworkTimeoutException`).
+
+### Runnable Example
+
+```dart
+import 'package:ecosphare/core/services/rest_api_client_coordinator.dart';
+
+void main() async {
+  final coordinator = RestApiClientCoordinator(
+    initialToken: 'auth-jwt-token',
+    maxRetries: 3,
+    initialRetryDelay: const Duration(milliseconds: 100),
+  );
+
+  final request = RestApiRequest(
+    endpoint: '/api/v1/metrics/sync',
+    method: RestHttpMethod.post,
+    body: {'user_id': 'user-101', 'co2_offset': 14.5},
+  );
+
+  final response = await coordinator.execute(
+    request,
+    transport: (req) async {
+      return const RestApiResponse(
+        statusCode: 200,
+        data: {'status': 'acknowledged'},
+      );
+    },
+  );
+
+  print('Response: ${response.statusCode} -> ${response.data}');
+}
+```
+
+### Limits
+- In-memory response caching and deduplication table intended for ephemeral session lifecycle; long-term offline storage relies on the persistence layer.
+- Retries apply to transient 429/5xx status codes and network timeouts; terminal client errors (400, 401, 403, 404) fail immediately without retry.
+
+---
+
 **Made with 💚 for the Planet**
 
 *Track your impact. Level up. Save the planet.* 🌍
