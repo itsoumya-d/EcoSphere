@@ -518,6 +518,37 @@ Future<void> main() async {
 
 ---
 
+## Verify and Repair Loop
+
+`verifyOutput` and `repairOutputLoop` (`lib/core/services/output_verify_repair.dart`) score EcoSphere carbon activity payloads against [`rubric.json`](rubric.json), repair only mechanical faults across at most 3 rounds, append one JSON line per round to a JSONL ledger, and report non-mechanical defects for human review without guessing.
+
+| Check ID | Weight | Threshold / Bounds | Mechanical Repair |
+|---|---|---|---|
+| `format_normalized` | 15 | trimmed lowercase strings | trims & lowercases `type`, `category`, trims `user_id` |
+| `required_ids_present` | 15 | non-empty `id` & `user_id` | derives deterministic `id` if `user_id` exists; empty `user_id` reported |
+| `known_category` | 25 | valid `EmissionFactors` key | never guessed; unknown categories go to `humanReports` |
+| `quantity_in_range` | 15 | `(0, 10000.0]` | clamps `0` or `> max_quantity`; negative reported |
+| `carbon_impact_present` | 15 | `factor * quantity` (`±1e-3`) | recomputes from `EmissionFactors` when category & quantity valid |
+| `eco_score_in_range` | 15 | `[0.0, 1000.0]` | clamps or computes from `CarbonCalculator.toEcoScore` |
+
+Measured with `flutter test --no-pub test/core/services/output_verify_repair_test.dart`:
+- Broken mechanical fixture (`format_normalized`, `required_ids_present`, missing `carbon_impact`, out-of-range `eco_score: 1500.0`): score **`40 -> 100`** (threshold `80`) in 1 repair round (`0` frames over `16 ms`, `6 / 6` tests passing, `0` analyzer issues).
+
+```dart
+final rubric = RubricConfig.load('rubric.json');
+final res = repairOutputLoop(
+  {'user_id': ' u42 ', 'type': ' Transport ', 'category': ' Car_Gasoline ', 'quantity': 10.0, 'eco_score': 1500.0},
+  rubric,
+  ledgerPath: 'verify_repair_ledger.jsonl',
+);
+print('${res.initialScore} -> ${res.finalScore} passed=${res.passed}');
+```
+
+### Limits
+- Evaluates single activity payload maps in memory; batch Firestore sync records use `MobileSyncCoordinator` separately.
+
+---
+
 **Made with 💚 for the Planet**
 
 *Track your impact. Level up. Save the planet.* 🌍

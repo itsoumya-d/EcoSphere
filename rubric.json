@@ -1,0 +1,13 @@
+{
+  "threshold": 80,
+  "max_rounds": 3,
+  "max_quantity": 10000.0,
+  "checks": [
+    {"id": "format_normalized", "weight": 15, "mechanical": true, "description": "lowercase trimmed type, category, and user_id"},
+    {"id": "required_ids_present", "weight": 15, "mechanical": true, "description": "id present when user_id exists; missing user_id reported"},
+    {"id": "known_category", "weight": 25, "mechanical": false, "description": "type and category exist in EmissionFactors"},
+    {"id": "quantity_in_range", "weight": 15, "mechanical": true, "description": "quantity in (0, max_quantity]; negative reported"},
+    {"id": "carbon_impact_present", "weight": 15, "mechanical": true, "description": "carbon_impact matches EmissionFactors"},
+    {"id": "eco_score_in_range", "weight": 15, "mechanical": true, "description": "eco_score present in [0.0, 1000.0]"}
+  ]
+}
